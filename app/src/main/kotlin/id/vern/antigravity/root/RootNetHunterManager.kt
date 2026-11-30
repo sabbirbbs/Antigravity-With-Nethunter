@@ -293,29 +293,25 @@ object RootNetHunterManager {
 
             is_mounted "${'$'}CHROOT/proc" || mount -t proc proc "${'$'}CHROOT/proc"
             is_mounted "${'$'}CHROOT/sys" || mount -t sysfs sysfs "${'$'}CHROOT/sys"
-            is_mounted "${'$'}CHROOT/dev" || mount -o bind /dev "${'$'}CHROOT/dev"
+            is_mounted "${'$'}CHROOT/dev" || { mount -o bind /dev "${'$'}CHROOT/dev" && mount --make-private "${'$'}CHROOT/dev" 2>/dev/null || true; }
             is_mounted "${'$'}CHROOT/dev/pts" || mount -t devpts devpts "${'$'}CHROOT/dev/pts" -o gid=5,mode=620 || mount -o bind /dev/pts "${'$'}CHROOT/dev/pts" || true
             is_mounted "${'$'}CHROOT/dev/shm" || mount -t tmpfs -o size=256M tmpfs "${'$'}CHROOT/dev/shm" || true
 
             STORAGE_SRC="/data/media/0"
             [ -d "/storage/emulated/0" ] && STORAGE_SRC="/storage/emulated/0"
-            is_mounted "${'$'}CHROOT/sdcard" || mount -o bind "${'$'}STORAGE_SRC" "${'$'}CHROOT/sdcard" || true
-            is_mounted "${'$'}CHROOT/storage/emulated/0" || mount -o bind "${'$'}STORAGE_SRC" "${'$'}CHROOT/storage/emulated/0" || true
+            is_mounted "${'$'}CHROOT/sdcard" || { mount -o bind "${'$'}STORAGE_SRC" "${'$'}CHROOT/sdcard" && mount --make-private "${'$'}CHROOT/sdcard" 2>/dev/null || true; }
+            is_mounted "${'$'}CHROOT/storage/emulated/0" || { mount -o bind "${'$'}STORAGE_SRC" "${'$'}CHROOT/storage/emulated/0" && mount --make-private "${'$'}CHROOT/storage/emulated/0" 2>/dev/null || true; }
             if [ ! -x "${'$'}CHROOT/opt/antigravity/usr/bin/agy-srv" ]; then
                 umount -l "${'$'}CHROOT/opt/antigravity" 2>/dev/null || true
                 mkdir -p "${'$'}CHROOT/opt/antigravity" 2>/dev/null || true
-                mount -o bind '$escFiles' "${'$'}CHROOT/opt/antigravity" || true
+                mount -o bind '$escFiles' "${'$'}CHROOT/opt/antigravity" && mount --make-private "${'$'}CHROOT/opt/antigravity" 2>/dev/null || true
             fi
             if [ ! -e "${'$'}CHROOT$escFiles/engine/bin/agy" ]; then
                 mkdir -p "${'$'}CHROOT$escFiles" 2>/dev/null || true
-                mount -o bind '$escFiles' "${'$'}CHROOT$escFiles" || true
+                mount -o bind '$escFiles' "${'$'}CHROOT$escFiles" && mount --make-private "${'$'}CHROOT$escFiles" 2>/dev/null || true
             fi
 
             ln -sfn /sdcard/Antigravity "${'$'}CHROOT/root/workspace" 2>/dev/null || true
-            if [ -f "${'$'}CHROOT/etc/kali_version" ] || [ -f "${'$'}CHROOT/etc/debian_version" ]; then
-                mkdir -p "${'$'}CHROOT/system/bin" 2>/dev/null || true
-                ln -sfn /bin/sh "${'$'}CHROOT/system/bin/sh" 2>/dev/null || true
-            fi
 
             # Guard host /system/bin/sh against circular symlink loops
             if [ "${'$'}(readlink /system/bin/sh 2>/dev/null)" = "/bin/sh" ] || [ "${'$'}(readlink /system/bin/sh 2>/dev/null)" = "sh" ] || ! /system/bin/sh -c 'true' 2>/dev/null; then
@@ -425,9 +421,6 @@ EOF
                         [ -d "${'$'}CHROOT/sdcard/Android" ] || { mkdir -p "${'$'}CHROOT/sdcard" 2>/dev/null || true; mount -o bind /storage/emulated/0 "${'$'}CHROOT/sdcard" 2>/dev/null || true; }
                         [ -d "${'$'}CHROOT/storage/emulated/0/Android" ] || { mkdir -p "${'$'}CHROOT/storage/emulated/0" 2>/dev/null || true; mount -o bind /storage/emulated/0 "${'$'}CHROOT/storage/emulated/0" 2>/dev/null || true; }
                         [ -x "${'$'}CHROOT/opt/antigravity/usr/bin/agy-srv" ] || { umount -l "${'$'}CHROOT/opt/antigravity" 2>/dev/null || true; mkdir -p "${'$'}CHROOT/opt/antigravity" 2>/dev/null || true; mount -o bind '${filesDir.absolutePath}' "${'$'}CHROOT/opt/antigravity" 2>/dev/null || true; }
-                        if [ -f "${'$'}CHROOT/etc/kali_version" ] || [ -f "${'$'}CHROOT/etc/debian_version" ]; then
-                            [ -e "${'$'}CHROOT/system/bin/sh" ] || { mkdir -p "${'$'}CHROOT/system/bin" 2>/dev/null || true; ln -sfn /bin/sh "${'$'}CHROOT/system/bin/sh" 2>/dev/null || true; }
-                        fi
                         exec chroot "${'$'}CHROOT" /usr/bin/env -i HOME=/root TERM=xterm-256color LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/antigravity/usr/bin DEBIAN_FRONTEND=noninteractive /bin/bash -c 'cd "${'$'}1" 2>/dev/null || cd /root; shift; exec "${'$'}0" "${'$'}@"' "$tool" "${'$'}CHROOT_CWD" "${'$'}@"
                     fi
                     CHROOT_ESC=${'$'}(printf '%s' "${'$'}CHROOT" | sed "s/'/'\\\\''/g")
@@ -498,7 +491,7 @@ EOF
                 /storage/emulated/0*|/sdcard*) CHROOT_CWD="${'$'}CUR_DIR" ;;
                 *) CHROOT_CWD="/sdcard/Antigravity" ;;
             esac
-            MOUNT_PREP="unset LD_PRELOAD LD_LIBRARY_PATH; [ -n '${'$'}CHROOT' ] && [ '${'$'}CHROOT' != '/' ] && { mkdir -p '${'$'}CHROOT/sdcard' '${'$'}CHROOT/storage/emulated/0' '${'$'}CHROOT/opt/antigravity'; if [ -f '${'$'}CHROOT/etc/kali_version' ] || [ -f '${'$'}CHROOT/etc/debian_version' ]; then mkdir -p '${'$'}CHROOT/system/bin'; ln -sfn /bin/sh '${'$'}CHROOT/system/bin/sh' 2>/dev/null || true; fi; grep -qs ' ${'$'}CHROOT/proc ' /proc/mounts || mount -t proc proc '${'$'}CHROOT/proc'; grep -qs ' ${'$'}CHROOT/sys ' /proc/mounts || mount -t sysfs sysfs '${'$'}CHROOT/sys'; grep -qs ' ${'$'}CHROOT/dev ' /proc/mounts || mount -o bind /dev '${'$'}CHROOT/dev'; grep -qs ' ${'$'}CHROOT/dev/pts ' /proc/mounts || mount -t devpts devpts '${'$'}CHROOT/dev/pts' 2>/dev/null || true; grep -qs ' ${'$'}CHROOT/sdcard ' /proc/mounts || mount -o bind /storage/emulated/0 '${'$'}CHROOT/sdcard' 2>/dev/null || true; grep -qs ' ${'$'}CHROOT/storage/emulated/0 ' /proc/mounts || mount -o bind /storage/emulated/0 '${'$'}CHROOT/storage/emulated/0' 2>/dev/null || true; [ -x '${'$'}CHROOT/opt/antigravity/usr/bin/agy-srv' ] || { umount -l '${'$'}CHROOT/opt/antigravity' 2>/dev/null || true; mount -o bind '${filesDir.absolutePath}' '${'$'}CHROOT/opt/antigravity' 2>/dev/null || true; }; };"
+            MOUNT_PREP="unset LD_PRELOAD LD_LIBRARY_PATH; [ -n '${'$'}CHROOT' ] && [ '${'$'}CHROOT' != '/' ] && { mkdir -p '${'$'}CHROOT/sdcard' '${'$'}CHROOT/storage/emulated/0' '${'$'}CHROOT/opt/antigravity'; grep -qs ' ${'$'}CHROOT/proc ' /proc/mounts || mount -t proc proc '${'$'}CHROOT/proc'; grep -qs ' ${'$'}CHROOT/sys ' /proc/mounts || mount -t sysfs sysfs '${'$'}CHROOT/sys'; grep -qs ' ${'$'}CHROOT/dev ' /proc/mounts || { mount -o bind /dev '${'$'}CHROOT/dev' && mount --make-private '${'$'}CHROOT/dev' 2>/dev/null || true; }; grep -qs ' ${'$'}CHROOT/dev/pts ' /proc/mounts || mount -t devpts devpts '${'$'}CHROOT/dev/pts' 2>/dev/null || true; grep -qs ' ${'$'}CHROOT/sdcard ' /proc/mounts || mount -o bind /storage/emulated/0 '${'$'}CHROOT/sdcard' 2>/dev/null || true; grep -qs ' ${'$'}CHROOT/storage/emulated/0 ' /proc/mounts || mount -o bind /storage/emulated/0 '${'$'}CHROOT/storage/emulated/0' 2>/dev/null || true; [ -x '${'$'}CHROOT/opt/antigravity/usr/bin/agy-srv' ] || { umount -l '${'$'}CHROOT/opt/antigravity' 2>/dev/null || true; mount -o bind '${filesDir.absolutePath}' '${'$'}CHROOT/opt/antigravity' 2>/dev/null || true; }; };"
             if [ "${'$'}#" -eq 0 ]; then
                 RUN_LINE="${'$'}MOUNT_PREP exec chroot '${'$'}CHROOT' /usr/bin/env -i HOME=/root TERM=xterm-256color LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/antigravity/usr/bin /bin/bash -l"
             else
@@ -565,9 +558,6 @@ EOF
                     grep -qs " ${'$'}CHROOT/dev/pts " /proc/mounts || mount -t devpts devpts "${'$'}CHROOT/dev/pts" 2>/dev/null || true
                     [ -d "${'$'}CHROOT/sdcard/Android" ] || { mkdir -p "${'$'}CHROOT/sdcard" 2>/dev/null || true; mount -o bind /storage/emulated/0 "${'$'}CHROOT/sdcard" 2>/dev/null || true; }
                     [ -x "${'$'}CHROOT/opt/antigravity/usr/bin/agy-srv" ] || { umount -l "${'$'}CHROOT/opt/antigravity" 2>/dev/null || true; mkdir -p "${'$'}CHROOT/opt/antigravity" 2>/dev/null || true; mount -o bind '${filesDir.absolutePath}' "${'$'}CHROOT/opt/antigravity" 2>/dev/null || true; }
-                    if [ -f "${'$'}CHROOT/etc/kali_version" ] || [ -f "${'$'}CHROOT/etc/debian_version" ]; then
-                        [ -e "${'$'}CHROOT/system/bin/sh" ] || { mkdir -p "${'$'}CHROOT/system/bin" 2>/dev/null || true; ln -sfn /bin/sh "${'$'}CHROOT/system/bin/sh" 2>/dev/null || true; }
-                    fi
                     exec chroot "${'$'}CHROOT" /usr/bin/env -i HOME=/root TERM=xterm-256color LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/antigravity/usr/bin DEBIAN_FRONTEND=noninteractive /bin/bash -c 'cd "$1" 2>/dev/null || cd /root; exec /bin/bash -c "$2"' _ "${'$'}CHROOT_CWD" "${'$'}ARG_CMD"
                 fi
                 exec "${prefix.absolutePath}/bin/bash" -c "${'$'}ARG_CMD"

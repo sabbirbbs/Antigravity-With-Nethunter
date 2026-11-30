@@ -485,7 +485,7 @@ object EngineExecutor {
                 append("mkdir -p \"\$CHROOT/proc\" \"\$CHROOT/sys\" \"\$CHROOT/dev\" \"\$CHROOT/dev/pts\" \"\$CHROOT/dev/shm\" \"\$CHROOT/sdcard\" \"\$CHROOT/storage/emulated/0\" \"\$CHROOT/opt/antigravity\" \"\$CHROOT$escFiles\" \"\$CHROOT/tmp\" 2>/dev/null || true; ")
                 append("[ -e \"\$CHROOT/proc/uptime\" ] || mount -t proc proc \"\$CHROOT/proc\" 2>/dev/null || true; ")
                 append("[ -d \"\$CHROOT/sys/kernel\" ] || mount -t sysfs sysfs \"\$CHROOT/sys\" 2>/dev/null || true; ")
-                append("grep -qs \" \$CHROOT/dev \" /proc/mounts || [ -c \"\$CHROOT/dev/null\" ] || mount -o bind /dev \"\$CHROOT/dev\" 2>/dev/null || true; ")
+                append("grep -qs \" \$CHROOT/dev \" /proc/mounts || [ -c \"\$CHROOT/dev/null\" ] || { mount -o bind /dev \"\$CHROOT/dev\" && mount --make-private \"\$CHROOT/dev\" 2>/dev/null || true; }; ")
                 append("grep -qs \" \$CHROOT/dev/pts \" /proc/mounts || mount -t devpts devpts \"\$CHROOT/dev/pts\" -o gid=5,mode=620 2>/dev/null || mount -o bind /dev/pts \"\$CHROOT/dev/pts\" 2>/dev/null || true; ")
                 append("grep -qs \" \$CHROOT/dev/shm \" /proc/mounts || mount -t tmpfs -o size=256M tmpfs \"\$CHROOT/dev/shm\" 2>/dev/null || true; ")
                 append("STORAGE_SRC='/data/media/0'; [ -d '/storage/emulated/0' ] && STORAGE_SRC='/storage/emulated/0'; ")
